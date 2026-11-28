@@ -1,5 +1,7 @@
 # Cyber Detective Noir
 
+**Navegação** · [Executar o caso demonstrativo](#executar-o-caso-demonstrativo) · [Testes e integração contínua](#testes-e-integração-contínua) · [Arquitetura](#arquitetura) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Protótipo de investigação noir com regras testáveis em Python. Este repositório contém
 um **modo de demonstração por terminal**, independente de bibliotecas externas.
 O modo de terminal funciona de forma independente da interface Godot.
@@ -111,3 +113,9 @@ godot --headless --path . --script tests/test_case_rules.gd
 Durante a investigação, pressione **H** para receber uma orientação sobre a próxima pista ainda não encontrada. As dicas não identificam o culpado: apenas apontam o local que falta examinar. O quadro agora mostra quantas evidências estão pendentes.
 
 O cálculo foi isolado em `scripts/case_rules.gd` e coberto por testes, incluindo estados completos e dados inválidos. Após concluir o caso, as dicas não alteram o resultado; use **R** para reiniciar.
+
+## Código e roteiro de estudo
+
+Como evitar que uma acusação ignore o estado das pistas já descobertas? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
