@@ -1,5 +1,8 @@
 """Read-only investigation progress report. Does not reveal hidden solutions."""
+import argparse
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
@@ -24,19 +27,48 @@ def summary(case: Investigation) -> dict:
     }
 
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
+
+
 def load_case(path: Path) -> Investigation:
-    if not path.is_file() or path.stat().st_size > 1_048_576:
-        raise ValueError("save missing or exceeds 1 MiB")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    limit = 1_048_576
+    # Check the opened file and bound the actual bytes read, not just its
+    # earlier metadata. Only regular save files are supported.
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    except FileNotFoundError:
+        raise ValueError("save missing") from None
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ValueError("save must be a regular file")
+        with os.fdopen(descriptor, "rb", closefd=False) as source:
+            raw = source.read(limit + 1)
+    finally:
+        os.close(descriptor)
+    if len(raw) > limit:
+        raise ValueError("save exceeds 1 MiB")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     return Investigation.from_dict(data)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Read-only investigation progress")
+    parser.add_argument("save", nargs="?", type=Path)
+    parser.add_argument("--counts", action="store_true", help="omit clue identifiers and prerequisites")
+    args = parser.parse_args()
     try:
-        if len(sys.argv) > 2:
-            raise ValueError("usage: python case_report.py [investigation.json]")
-        case = load_case(Path(sys.argv[1])) if len(sys.argv) == 2 else demo_case()
-        print(json.dumps(summary(case), ensure_ascii=False, indent=2))
-    except (ValueError, OSError, json.JSONDecodeError) as exc:
-        print(f"Erro: {exc}", file=sys.stderr)
-        raise SystemExit(2) from exc
+        case = load_case(args.save) if args.save is not None else demo_case()
+        report = summary(case)
+        if args.counts:
+            report["available"] = len(report.pop("available_clues"))
+            report["blocked"] = len(report.pop("blocked_prerequisites"))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    except (ValueError, OSError, RecursionError):
+        print("Erro: arquivo de investigação ausente ou inválido", file=sys.stderr)
+        raise SystemExit(2) from None
