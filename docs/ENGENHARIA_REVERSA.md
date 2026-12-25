@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Jogo de investigação com pistas e suspeitos fictícios. investigation.py mantém a descoberta de pistas, casebook.py gerencia casos e scripts/case_rules.gd liga as condições da investigação à versão visual.
+Jogo de investigação com pistas e suspeitos fictícios. investigation.py mantém a descoberta de pistas, casebook.py gerencia casos e scripts/case_rules.gd liga as condições da investigação à versão visual. A cena integra mouse, toque e atalhos de teclado ao mesmo fluxo de seleção; pistas coletadas podem ser relidas antes da acusação, e os botões de dica e reinício são acionáveis sem teclado.
 
 **Tecnologias identificadas** · Python, GDScript, Godot.
 
@@ -18,7 +18,7 @@ Jogo de investigação com pistas e suspeitos fictícios. investigation.py mant�
 | [detective_cli.py](../detective_cli.py) | Implementação | `run`, `main` |
 | [investigation.py](../investigation.py) | Implementação | `_text`, `Clue`, `Clue.__post_init__`, `Investigation`, `Investigation.__post_init__`, `Investigation.available_at`, `Investigation.available_locations`, `Investigation.inspect`, `Investigation.retract` |
 | [scripts/case_rules.gd](../scripts/case_rules.gd) | Implementação | `found_count`, `can_accuse`, `verdict`, `next_hint`, `missing_count` |
-| [scripts/detective.gd](../scripts/detective.gd) | Implementação | `_process`, `_unhandled_input`, `_inspect`, `_draw`, `_draw_city`, `_draw_text` |
+| [scripts/detective.gd](../scripts/detective.gd) | Implementação | `_process`, `_unhandled_input`, `_inspect`, `_hint`, `_draw`, `_draw_city`, `_draw_text` |
 | [scenes/main.tscn](../scenes/main.tscn) | Cena Godot versionada | — |
 
 ## Configuração e referências
