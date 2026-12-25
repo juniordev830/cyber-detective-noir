@@ -10,6 +10,7 @@ concurrency:
 jobs:
   godot:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,5 +23,7 @@ jobs:
           chmod +x Godot_v4.3-stable_linux.x86_64
       - name: Rule checks
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script tests/test_case_rules.gd
+      - name: Scene input and restart checks
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script tests/test_scene_flow.gd
       - name: Scene smoke test
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 5

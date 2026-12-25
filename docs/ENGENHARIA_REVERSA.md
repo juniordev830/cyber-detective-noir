@@ -14,6 +14,7 @@ Jogo de investigação com pistas e suspeitos fictícios. investigation.py mant�
 | --- | --- | --- |
 | [case_report.py](../case_report.py) | Implementação | `summary`, `load_case` |
 | [casebook.py](../casebook.py) | Implementação | `Suspect`, `Suspect.__post_init__`, `CaseFile`, `CaseFile.__post_init__`, `CaseFile.available_suspects`, `CaseFile.exonerated_suspects`, `CaseFile.inspect`, `CaseFile.can_accuse`, `CaseFile.accuse` |
+| [save_io.py](../save_io.py) | Validação de armazenamento | `read_json`, `save_transaction` |
 | [detective_cli.py](../detective_cli.py) | Implementação | `run`, `main` |
 | [investigation.py](../investigation.py) | Implementação | `_text`, `Clue`, `Clue.__post_init__`, `Investigation`, `Investigation.__post_init__`, `Investigation.available_at`, `Investigation.available_locations`, `Investigation.inspect`, `Investigation.retract` |
 | [scripts/case_rules.gd](../scripts/case_rules.gd) | Implementação | `found_count`, `can_accuse`, `verdict`, `next_hint`, `missing_count` |
@@ -36,7 +37,7 @@ Como evitar que uma acusação ignore o estado das pistas já descobertas?
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [test_case_report.py](../test_case_report.py), [test_casebook.py](../test_casebook.py), [test_detective_cli.py](../test_detective_cli.py), [test_investigation.py](../test_investigation.py), [test_investigation_extended.py](../test_investigation_extended.py), [tests/test_case_rules.gd](../tests/test_case_rules.gd).
+Arquivos para começar a leitura dos cenários de teste: [test_case_report.py](../test_case_report.py), [test_casebook.py](../test_casebook.py), [test_detective_cli.py](../test_detective_cli.py), [test_investigation.py](../test_investigation.py), [test_investigation_extended.py](../test_investigation_extended.py), [tests/test_case_rules.gd](../tests/test_case_rules.gd), [test_save_integrity.py](../test_save_integrity.py), [tests/test_scene_flow.gd](../tests/test_scene_flow.gd) e [test_source_release.py](../test_source_release.py).
 
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml), [.github/workflows/python-investigation.yml](../.github/workflows/python-investigation.yml).
 
