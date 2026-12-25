@@ -4,7 +4,7 @@ extends RefCounted
 static func found_count(evidence: Array) -> int:
 	var count := 0
 	for entry in evidence:
-		if entry == true:
+		if typeof(entry) == TYPE_BOOL and entry:
 			count += 1
 	return count
 

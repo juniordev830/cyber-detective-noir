@@ -20,5 +20,7 @@ func _initialize() -> void:
 	assert(Rules.missing_count([false, true, false]) == 2, "two clues missing")
 	assert(Rules.missing_count([true, true, true]) == 0, "complete evidence count")
 	assert(Rules.missing_count([]) == 3, "invalid board is not complete")
-	print("Detective rules: 18 assertions passed")
+	assert(not Rules.can_accuse([1, true, true]), "integer cannot count as evidence")
+	assert(Rules.verdict(["unexpected", true, true], 1) == "incomplete")
+	print("Detective rules: 20 assertions passed")
 	quit()

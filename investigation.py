@@ -1,10 +1,16 @@
 """Dependency-free investigation rules shared by the noir detective prototype."""
 from dataclasses import dataclass, field
+import unicodedata
 
 
 def _text(value: object, label: str, limit: int = 500) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit:
         raise ValueError(f"{label} must be a non-empty string of at most {limit} characters")
+    if any(unicodedata.category(char) in {"Cc", "Cs", "Zl", "Zp"}
+           or char in "\u061c\u200e\u200f"
+           or unicodedata.bidirectional(char) in {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
+           for char in value):
+        raise ValueError(f"{label} contains unsupported control characters")
     return value
 
 
@@ -82,7 +88,7 @@ class Investigation:
     def inspect(self, identifier: str, location: str) -> Clue:
         clue = self.clues.get(identifier)
         if clue is None:
-            raise KeyError(f"Unknown clue: {identifier}")
+            raise KeyError("Unknown clue")
         if clue not in self.available_at(location):
             raise ValueError("Clue is unavailable at this location")
         self.discovered.add(identifier)
@@ -91,7 +97,7 @@ class Investigation:
     def retract(self, identifier: str) -> set[str]:
         """Undo a discovery and all discoveries depending on it."""
         if identifier not in self.clues:
-            raise KeyError(f"Unknown clue: {identifier}")
+            raise KeyError("Unknown clue")
         if identifier not in self.discovered:
             raise ValueError("Clue has not been discovered")
         removed = {identifier}

@@ -3,7 +3,7 @@
 **Navegação** · [Executar o caso demonstrativo](#executar-o-caso-demonstrativo) · [Testes e integração contínua](#testes-e-integração-contínua) · [Arquitetura](#arquitetura) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
 Protótipo de investigação noir com regras testáveis em Python. Este repositório contém
-um **modo de demonstração por terminal**, independente de bibliotecas externas.
+a versão de fontes 0.1.0, com um **modo de demonstração por terminal**, independente de bibliotecas externas.
 O modo de terminal funciona de forma independente da interface Godot.
 
 ## Executar o caso demonstrativo
@@ -48,12 +48,17 @@ flowchart TD
     subgraph PY["Terminal Python"]
       CLI("Comandos do caso<br/>detective_cli.py")
       CASE("Estado e suspeitos<br/>casebook.py")
+      STORAGE("Leitura limitada e lock<br/>save_io.py")
       SAVE("Salvamento local<br/>JSON")
       REP("Relatório de pistas<br/>case_report.py")
       INV("Grafo de pistas<br/>investigation.py")
       CLI -->|"consulta e atualiza"| CASE
-      CASE -->|"persiste"| SAVE
+      CLI -->|"protege transação"| STORAGE
+      CASE -->|"valida leitura"| STORAGE
+      STORAGE -->|"lê descritor regular"| SAVE
+      CASE -->|"persiste atomicamente"| SAVE
       CASE -->|"usa"| INV
+      REP -->|"lê JSON local"| STORAGE
       REP -->|"lê grafo"| INV
     end
     subgraph GODOT["Protótipo visual"]
@@ -65,7 +70,7 @@ flowchart TD
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class CLI,CASE,REP,INV,UI,RULE card
+  class CLI,CASE,REP,INV,UI,RULE,STORAGE card
   class SAVE output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
   style PY fill:#eef3ff,stroke:#8b80ad,color:#222440
@@ -83,6 +88,7 @@ usa [regras próprias](scripts/case_rules.gd) e não carrega os saves Python.
 - `casebook.py`: suspeitos, evidências exoneratórias, acusações,
   estado do caso, validação de saves e gravação atômica.
 - `detective_cli.py`: comandos do modo jogável em terminal.
+- `save_io.py`: leitor JSON estrito e transações cooperativas da CLI.
 - `test_*.py`: testes de regras, persistência, integridade e fluxo completo.
 
 O caso de exemplo possui seis pistas, três suspeitos e quatro provas
@@ -96,8 +102,20 @@ servidores. O arquivo JSON contém a definição do caso, incluindo a resposta,
 portanto **não é apropriado para distribuir mistérios sem spoilers**.
 Salvamentos têm limite de 1 MiB, e o carregamento valida referências,
 ciclos de dependências, tentativas e consistência do encerramento.
+A leitura recusa campos JSON repetidos, constantes não padronizadas,
+arquivos não regulares e textos com controles de terminal. A criação
+usa um link físico exclusivo para o arquivo temporário no mesmo diretório;
+se outro arquivo surgir, `new` falha sem substituí-lo. O sistema de
+arquivos precisa suportar links físicos. As mutações da CLI adquirem
+`meu-caso.json.lock` de forma exclusiva antes de carregar/salvar, e
+recusam links simbólicos como destino de escrita. Comandos de leitura
+continuam permitidos. Se outro comando estiver escrevendo, aguarde e tente
+novamente. Se um processo for encerrado abruptamente, confira que nenhum
+escritor está ativo e preserve uma cópia do save antes de remover o lock
+remanescente manualmente. Não exclua locks de processos ativos.
 A gravação atômica protege contra arquivos parcialmente escritos, mas
-não oferece criptografia, isolamento de usuários ou controle de acesso.
+não oferece criptografia, isolamento de usuários, controle de acesso,
+bloqueio de editores externos ou garantia contra falta de energia.
 
 O terminal e o protótipo Godot descrito abaixo são independentes. Arte, áudio e múltiplos casos completos permanecem planejados.
 
@@ -125,6 +143,23 @@ python case_report.py investigacao.json --counts
 
 Use um diretório de teste para não substituir um arquivo existente. O relatório recusa JSON ambíguo, saves incompatíveis ou acima de 1 MiB, com mensagem genérica sem nomes de pistas. O relatório não substitui a interface narrativa.
 
+## Pacote de fontes local
+
+```bash
+python -m unittest discover -q
+python tools/build_source_release.py cyber-detective-noir-0.1.0.zip
+```
+
+O ZIP versionado é construído por lista explícita de fontes, testes, cenas
+e documentação MIT, sem incluir saves, dependências externas, editor
+Godot, áudio, arte de terceiros ou binários. Dois ZIPs da mesma revisão
+devem ter o mesmo SHA-256; o teste extrai o arquivo em uma pasta nova e
+joga o caso completo pelo terminal. O script recusa sobrescrita. Para
+rollback, preserve o ZIP da revisão anterior e uma cópia do save antes
+de trocar a versão. Para o modo visual, instale o Godot separadamente;
+não há pacote binário para loja. Preserve a licença e os avisos do motor
+se optar por distribuir uma exportação futura.
+
 ## Próximas etapas
 
 O escopo original prevê capítulos com cenários interativos, diálogos e integração gráfica. O modo terminal entrega apenas a primeira experiência verificável; o conteúdo narrativo mais amplo continua planejado. Todos os casos e personagens demonstrativos são fictícios.
@@ -146,11 +181,12 @@ No caso **O Chip Desaparecido**, a câmera foi desligada, um cartão de acesso f
 - Cena urbana em 2D com chuva animada e painéis de investigação.
 - Três locais clicáveis, quadro de evidências, interrogatório dos suspeitos e conclusão.
 - Regras isoladas em `scripts/case_rules.gd` e testes `tests/test_case_rules.gd`.
-- CI headless verifica as regras e a carga inicial da cena.
+- CI headless verifica as regras, a interação sintética da cena (clique, toque, dicas, acusação e reinício) e a carga inicial. Não substitui teste visual em dispositivo real.
 
 ## Executar testes
 ```bash
 godot --headless --path . --script tests/test_case_rules.gd
+godot --headless --path . --script tests/test_scene_flow.gd
 ```
 
 ## Limitações

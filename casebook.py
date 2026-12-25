@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 from investigation import Clue, Investigation, _text
+from save_io import read_json, SAVE_LIMIT
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ class CaseFile:
                 raise ValueError("suspect keys must match identifiers")
             if not set(suspect.exonerated_by) <= self.investigation.clues.keys():
                 raise ValueError("unknown exonerating clue")
-        if self.culprit not in self.suspects:
+        if not isinstance(self.culprit, str) or self.culprit not in self.suspects:
             raise ValueError("culprit must be one of the suspects")
         if self.suspects[self.culprit].exonerated_by:
             raise ValueError("culprit cannot have exonerating evidence")
@@ -93,7 +94,7 @@ class CaseFile:
 
     def accuse(self, identifier: str) -> str:
         if identifier not in self.suspects:
-            raise KeyError(f"Unknown suspect: {identifier}")
+            raise KeyError("Unknown suspect")
         if self.closed:
             raise ValueError("case is already closed")
         if not self.investigation.solved(self.required):
@@ -185,13 +186,13 @@ class CaseFile:
             closed=payload.get("closed"),
         )
 
-    def save(self, path: str | Path) -> None:
+    def save(self, path: str | Path, *, exclusive: bool = False) -> None:
         """Write atomically, so an interrupted save does not corrupt prior progress."""
         target = Path(path)
         if not target.parent.is_dir():
             raise FileNotFoundError(f"Save directory does not exist: {target.parent}")
         data = json.dumps(self.to_dict(), ensure_ascii=False, indent=2)
-        if len(data.encode("utf-8")) > 1024 * 1024:
+        if len(data.encode("utf-8")) > SAVE_LIMIT:
             raise ValueError("case save exceeds 1 MiB")
         temporary: str | None = None
         try:
@@ -203,22 +204,22 @@ class CaseFile:
                 stream.write(data)
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary, target)
+            if exclusive:
+                os.link(temporary, target)
+            else:
+                os.replace(temporary, target)
         finally:
             if temporary is not None and os.path.exists(temporary):
                 os.unlink(temporary)
 
     @classmethod
     def load(cls, path: str | Path) -> "CaseFile":
-        target = Path(path)
-        with target.open("rb") as stream:
-            data = stream.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("case save exceeds 1 MiB")
         try:
-            return cls.from_dict(json.loads(data.decode("utf-8")))
-        except (UnicodeError, json.JSONDecodeError) as exc:
-            raise ValueError("invalid case save JSON") from exc
+            return cls.from_dict(read_json(Path(path)))
+        except (ValueError, TypeError, RecursionError) as exc:
+            if isinstance(exc, ValueError) and str(exc) == "save exceeds 1 MiB":
+                raise
+            raise ValueError("invalid case save JSON or structure") from None
 
 
 def demo_case() -> CaseFile:

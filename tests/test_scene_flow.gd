@@ -1,0 +1,56 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func click(scene: Node, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = point
+	scene._unhandled_input(event)
+
+func touch(scene: Node, point: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.pressed = true
+	event.position = point
+	scene._unhandled_input(event)
+
+func key(scene: Node, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = true
+	scene._unhandled_input(event)
+
+func _test() -> void:
+	change_scene_to_file("res://scenes/main.tscn")
+	await process_frame
+	await process_frame
+	var scene := current_scene
+	assert(scene != null)
+	assert(scene.evidence == [false, false, false])
+	click(scene, Vector2(500, 640))
+	assert(not scene.case_closed)
+	key(scene, KEY_H)
+	assert(scene.notice.contains("camera"))
+	click(scene, Vector2(200, 280))
+	assert(scene.evidence == [true, false, false])
+	click(scene, Vector2(200, 280))
+	assert(scene.evidence == [true, false, false])
+	touch(scene, Vector2(550, 280))
+	click(scene, Vector2(900, 280))
+	assert(scene.evidence == [true, true, true])
+	click(scene, Vector2(200, 640))
+	assert(not scene.case_closed)
+	touch(scene, Vector2(500, 640))
+	assert(scene.case_closed)
+	var notice: String = scene.notice
+	key(scene, KEY_H)
+	assert(scene.notice == notice)
+	key(scene, KEY_R)
+	await process_frame
+	await process_frame
+	assert(current_scene != null and not current_scene.case_closed)
+	assert(current_scene.evidence == [false, false, false])
+	print("Scene flow: 11 assertions passed")
+	quit()
