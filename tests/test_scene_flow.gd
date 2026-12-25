@@ -52,5 +52,29 @@ func _test() -> void:
 	await process_frame
 	assert(current_scene != null and not current_scene.case_closed)
 	assert(current_scene.evidence == [false, false, false])
-	print("Scene flow: 11 assertions passed")
+	# Keyboard-only route, including rereading evidence and gated accusations.
+	scene = current_scene
+	key(scene, KEY_5)
+	assert(scene.evidence == [false, false, false] and not scene.case_closed)
+	key(scene, KEY_1)
+	assert(scene.evidence == [true, false, false])
+	var first_detail: String = scene.notice
+	key(scene, KEY_2)
+	assert(scene.evidence == [true, true, false])
+	key(scene, KEY_1)
+	assert(scene.notice == first_detail)
+	touch(scene, Vector2(1070, 95))
+	assert(scene.notice.contains("porta"))
+	key(scene, KEY_3)
+	assert(scene.evidence == [true, true, true])
+	key(scene, KEY_4)
+	assert(not scene.case_closed)
+	key(scene, KEY_5)
+	assert(scene.case_closed)
+	touch(scene, Vector2(900, 640))
+	await process_frame
+	await process_frame
+	assert(current_scene != null and not current_scene.case_closed)
+	assert(current_scene.evidence == [false, false, false])
+	print("Scene flow: 22 assertions passed")
 	quit()

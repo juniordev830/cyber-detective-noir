@@ -3,6 +3,8 @@ extends Node2D
 const Rules = preload("res://scripts/case_rules.gd")
 
 const VIEW_SIZE := Vector2(1280, 720)
+const HINT_RECT := Rect2(990, 68, 200, 48)
+const RESTART_RECT := Rect2(815, 612, 375, 57)
 const EVIDENCE_NAMES := ["CAMERA DANIFICADA", "CARTAO DE ACESSO", "RASTRO NA PORTA"]
 const EVIDENCE_DETAILS := [
 	"A camera foi desligada manualmente as 02:14.",
@@ -38,11 +40,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_R:
 			get_tree().reload_current_scene()
 			return
-		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_H:
-			if not case_closed:
-				notice = Rules.next_hint(evidence)
-				queue_redraw()
-			return
+		if key_event.pressed and not key_event.echo:
+			match key_event.physical_keycode:
+				KEY_H:
+					_hint()
+					return
+				KEY_1, KEY_2, KEY_3:
+					_inspect(evidence_rects[key_event.physical_keycode - KEY_1].get_center())
+					return
+				KEY_4, KEY_5, KEY_6:
+					_inspect(suspect_rects[key_event.physical_keycode - KEY_4].get_center())
+					return
 	var point := Vector2.ZERO
 	var selected := false
 	if event is InputEventMouseButton:
@@ -59,16 +67,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		_inspect(point)
 
 
+func _hint() -> void:
+	if not case_closed:
+		notice = Rules.next_hint(evidence)
+		queue_redraw()
+
+
 func _inspect(point: Vector2) -> void:
 	if case_closed:
+		if RESTART_RECT.has_point(point):
+			get_tree().reload_current_scene()
+		return
+	if HINT_RECT.has_point(point):
+		_hint()
 		return
 	for i in range(evidence_rects.size()):
 		if evidence_rects[i].has_point(point):
-			if not evidence[i]:
-				evidence[i] = true
-				notice = EVIDENCE_DETAILS[i]
-			else:
-				notice = "Essa pista ja foi coletada. Investigue os outros locais."
+			evidence[i] = true
+			notice = EVIDENCE_DETAILS[i]
 			return
 	if Rules.can_accuse(evidence):
 		for i in range(suspect_rects.size()):
@@ -91,7 +107,10 @@ func _draw() -> void:
 		draw_line(Vector2(rain_x, rain_y), Vector2(rain_x - 12, rain_y + 28), Color(0.31, 0.68, 0.89, 0.21), 1.0)
 	_draw_text(Vector2(53, 62), "CYBER DETECTIVE / NOIR", 35, Color("#7df5ff"))
 	_draw_text(Vector2(53, 95), "CASO 001: O CHIP DESAPARECIDO", 18, Color("#c6d9e2"))
-	_draw_text(Vector2(992, 95), "H: DICA", 16, Color("#7df5ff"))
+	if not case_closed:
+		draw_rect(HINT_RECT, Color("#193d53"))
+		draw_rect(HINT_RECT, Color("#58d7ed"), false, 2.0)
+		_draw_text(Vector2(1010, 99), "H: DICA", 16, Color("#7df5ff"))
 	_draw_text(Vector2(53, 126), "Um chip de pesquisa desapareceu do laboratorio. Investigue a cena do crime.", 16, Color("#a2b9c9"))
 	for i in range(evidence_rects.size()):
 		var box: Rect2 = evidence_rects[i]
@@ -101,8 +120,8 @@ func _draw() -> void:
 		draw_rect(Rect2(box.position + Vector2(16, 22), Vector2(44, 66)), Color("#162a43"))
 		draw_rect(Rect2(box.position + Vector2(74, 35), Vector2(135, 8)), color.darkened(0.3))
 		draw_rect(Rect2(box.position + Vector2(74, 54), Vector2(110, 8)), color.darkened(0.5))
-		_draw_text(box.position + Vector2(14, 126), EVIDENCE_NAMES[i], 16, color)
-		_draw_text(box.position + Vector2(14, 152), "COLETADA" if evidence[i] else "CLIQUE PARA INSPECIONAR", 14, Color("#e0eff3"))
+		_draw_text(box.position + Vector2(14, 126), "%d: %s" % [i + 1, EVIDENCE_NAMES[i]], 16, color)
+		_draw_text(box.position + Vector2(14, 152), "COLETADA - REVER" if evidence[i] else "CLIQUE OU USE 1-3", 14, Color("#e0eff3"))
 	draw_rect(Rect2(40, 488, 1200, 214), Color("#0b2132"))
 	draw_line(Vector2(40, 486), Vector2(1240, 486), Color("#4d8ca1"), 2.0)
 	_draw_text(Vector2(62, 525), "QUADRO DE EVIDENCIAS", 20, Color("#8ceeea"))
@@ -113,12 +132,15 @@ func _draw() -> void:
 			var region: Rect2 = suspect_rects[i]
 			draw_rect(region, Color("#193d53"))
 			draw_rect(region, Color("#58d7ed"), false, 2.0)
-			_draw_text(region.position + Vector2(24, 35), SUSPECTS[i], 17, Color("#f5fcff"))
+			_draw_text(region.position + Vector2(24, 35), "%d: %s" % [i + 4, SUSPECTS[i]], 17, Color("#f5fcff"))
 		_draw_text(Vector2(975, 635), "ESCOLHA UM SUSPEITO", 15, Color("#ffce8c"))
 	elif not case_closed:
 		_draw_text(Vector2(78, 647), "REUNA AS TRES PISTAS PARA INTERROGAR OS SUSPEITOS", 17, Color("#86aabb"))
 	else:
-		_draw_text(Vector2(78, 647), "CASO ENCERRADO  •  R PARA REINICIAR", 18, Color("#63ffc9"))
+		_draw_text(Vector2(78, 647), "CASO ENCERRADO", 18, Color("#63ffc9"))
+		draw_rect(RESTART_RECT, Color("#193d53"))
+		draw_rect(RESTART_RECT, Color("#58d7ed"), false, 2.0)
+		_draw_text(RESTART_RECT.position + Vector2(24, 35), "R: REINICIAR", 18, Color("#f5fcff"))
 
 
 func _draw_city() -> void:
