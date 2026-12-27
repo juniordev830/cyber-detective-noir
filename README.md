@@ -62,7 +62,7 @@ flowchart TD
       REP -->|"lê grafo"| INV
     end
     subgraph GODOT["Protótipo visual"]
-      UI("Cena, teclado, mouse e toque<br/>scripts/detective.gd")
+      UI("Cena, entrada e reinicio confirmado<br/>scripts/detective.gd")
       RULE("Regras do caso<br/>scripts/case_rules.gd")
       UI -->|"consulta"| RULE
     end
@@ -166,13 +166,14 @@ O escopo original prevê capítulos com cenários interativos, diálogos e integ
 
 ## Protótipo visual em Godot
 
-O modo visual é um protótipo de investigação visual 2D em Godot 4.2+, com um caso curto e gráficos geométricos de estilo neon/noir.
+O modo visual é um protótipo de investigação visual 2D em Godot 4, com um caso curto e gráficos geométricos de estilo neon/noir. A CI verifica o Godot 4.3; as verificações headless desta melhoria também foram executadas em 4.8.
 
 ### Como jogar
 1. Abra `project.godot` no Godot e pressione **F5**.
 2. Clique/toque nos três locais de investigação ou use **1**, **2**, **3** no teclado para descobrir pistas. Reabra uma pista coletada para reler sua descrição sem alterar a contagem.
 3. Após encontrar todas as pistas, escolha o suspeito por clique/toque ou **4**, **5**, **6**.
-4. Pressione **R** para reiniciar, ou toque/clique no botão de reinício após concluir o caso.
+4. Durante a investigação, pressione **R** ou toque/clique no botão **REINICIAR** para abrir a confirmação. **Enter** ou o botão de confirmação reinicia o caso; **Esc** ou **CANCELAR** preserva todas as pistas e a mensagem anterior. Enquanto a confirmação estiver aberta, outros locais, dicas e acusações ficam bloqueados.
+5. Após concluir o caso, **R** ou o botão de reinício começa imediatamente uma nova investigação.
 
 ## História demonstrativa
 No caso **O Chip Desaparecido**, a câmera foi desligada, um cartão de acesso foi usado e não havia sinais de arrombamento. O jogador deve conectar as pistas e apontar o responsável.
@@ -181,7 +182,7 @@ No caso **O Chip Desaparecido**, a câmera foi desligada, um cartão de acesso f
 - Cena urbana em 2D com chuva animada e painéis de investigação.
 - Três locais clicáveis, quadro de evidências, interrogatório dos suspeitos e conclusão.
 - Regras isoladas em `scripts/case_rules.gd` e testes `tests/test_case_rules.gd`.
-- CI headless verifica as regras, a interação sintética da cena (rota por teclado, clique/toque, releitura, dicas, acusação e reinício) e a carga inicial. Não substitui teste visual em dispositivo real.
+- CI headless verifica as regras, a interação sintética da cena (rota por teclado, clique/toque, releitura, dicas, acusação, confirmação/cancelamento de reinício e deduplicação de eventos de toque emulados pelo Godot) e a carga inicial. Não substitui teste visual em dispositivo real.
 
 ## Executar testes
 ```bash

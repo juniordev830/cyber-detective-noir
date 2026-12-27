@@ -4,6 +4,8 @@ const Rules = preload("res://scripts/case_rules.gd")
 
 const VIEW_SIZE := Vector2(1280, 720)
 const HINT_RECT := Rect2(990, 68, 200, 48)
+const ACTIVE_RESTART_RECT := Rect2(790, 68, 180, 48)
+const CANCEL_RESTART_RECT := Rect2(114, 612, 290, 57)
 const RESTART_RECT := Rect2(815, 612, 375, 57)
 const EVIDENCE_NAMES := ["CAMERA DANIFICADA", "CARTAO DE ACESSO", "RASTRO NA PORTA"]
 const EVIDENCE_DETAILS := [
@@ -26,6 +28,7 @@ var suspect_rects: Array[Rect2] = [
 ]
 var notice := "Analise os tres locais destacados para reunir evidencias."
 var case_closed := false
+var restart_pending := false
 var rain_time := 0.0
 
 
@@ -35,13 +38,23 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Handle physical pointer events once, not their Godot-emulated duplicate.
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_R:
-			get_tree().reload_current_scene()
-			return
 		if key_event.pressed and not key_event.echo:
+			if restart_pending:
+				match key_event.physical_keycode:
+					KEY_ESCAPE:
+						restart_pending = false
+					KEY_ENTER, KEY_KP_ENTER:
+						get_tree().reload_current_scene()
+				return
 			match key_event.physical_keycode:
+				KEY_R:
+					_request_restart()
+					return
 				KEY_H:
 					_hint()
 					return
@@ -67,6 +80,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_inspect(point)
 
 
+func _request_restart() -> void:
+	if case_closed:
+		get_tree().reload_current_scene()
+	else:
+		restart_pending = true
+
+
 func _hint() -> void:
 	if not case_closed:
 		notice = Rules.next_hint(evidence)
@@ -74,9 +94,19 @@ func _hint() -> void:
 
 
 func _inspect(point: Vector2) -> void:
+	# A confirmation is modal: no clue, hint or accusation changes behind it.
+	if restart_pending:
+		if CANCEL_RESTART_RECT.has_point(point):
+			restart_pending = false
+		elif RESTART_RECT.has_point(point):
+			get_tree().reload_current_scene()
+		return
 	if case_closed:
 		if RESTART_RECT.has_point(point):
 			get_tree().reload_current_scene()
+		return
+	if ACTIVE_RESTART_RECT.has_point(point):
+		_request_restart()
 		return
 	if HINT_RECT.has_point(point):
 		_hint()
@@ -107,10 +137,13 @@ func _draw() -> void:
 		draw_line(Vector2(rain_x, rain_y), Vector2(rain_x - 12, rain_y + 28), Color(0.31, 0.68, 0.89, 0.21), 1.0)
 	_draw_text(Vector2(53, 62), "CYBER DETECTIVE / NOIR", 35, Color("#7df5ff"))
 	_draw_text(Vector2(53, 95), "CASO 001: O CHIP DESAPARECIDO", 18, Color("#c6d9e2"))
-	if not case_closed:
+	if not case_closed and not restart_pending:
 		draw_rect(HINT_RECT, Color("#193d53"))
 		draw_rect(HINT_RECT, Color("#58d7ed"), false, 2.0)
 		_draw_text(Vector2(1010, 99), "H: DICA", 16, Color("#7df5ff"))
+		draw_rect(ACTIVE_RESTART_RECT, Color("#193d53"))
+		draw_rect(ACTIVE_RESTART_RECT, Color("#ffbf6e"), false, 2.0)
+		_draw_text(Vector2(808, 99), "R: REINICIAR", 16, Color("#ffbf6e"))
 	_draw_text(Vector2(53, 126), "Um chip de pesquisa desapareceu do laboratorio. Investigue a cena do crime.", 16, Color("#a2b9c9"))
 	for i in range(evidence_rects.size()):
 		var box: Rect2 = evidence_rects[i]
@@ -121,9 +154,23 @@ func _draw() -> void:
 		draw_rect(Rect2(box.position + Vector2(74, 35), Vector2(135, 8)), color.darkened(0.3))
 		draw_rect(Rect2(box.position + Vector2(74, 54), Vector2(110, 8)), color.darkened(0.5))
 		_draw_text(box.position + Vector2(14, 126), "%d: %s" % [i + 1, EVIDENCE_NAMES[i]], 16, color)
-		_draw_text(box.position + Vector2(14, 152), "COLETADA - REVER" if evidence[i] else "CLIQUE OU USE 1-3", 14, Color("#e0eff3"))
+		var instruction := "COLETADA - REVER" if evidence[i] else "CLIQUE OU USE 1-3"
+		if case_closed or restart_pending:
+			instruction = "COLETADA" if evidence[i] else "PENDENTE"
+		_draw_text(box.position + Vector2(14, 152), instruction, 14, Color("#e0eff3"))
 	draw_rect(Rect2(40, 488, 1200, 214), Color("#0b2132"))
 	draw_line(Vector2(40, 486), Vector2(1240, 486), Color("#4d8ca1"), 2.0)
+	if restart_pending:
+		_draw_text(Vector2(62, 525), "REINICIAR INVESTIGACAO?", 20, Color("#ffbf6e"))
+		_draw_text(Vector2(62, 558), "As pistas coletadas e o progresso serao perdidos.", 18)
+		_draw_text(Vector2(62, 583), "Confirme somente se quiser comecar de novo.", 15, Color("#ffe5b5"))
+		draw_rect(CANCEL_RESTART_RECT, Color("#193d53"))
+		draw_rect(CANCEL_RESTART_RECT, Color("#58d7ed"), false, 2.0)
+		_draw_text(CANCEL_RESTART_RECT.position + Vector2(24, 35), "ESC: CANCELAR", 18, Color("#f5fcff"))
+		draw_rect(RESTART_RECT, Color("#193d53"))
+		draw_rect(RESTART_RECT, Color("#ffbf6e"), false, 2.0)
+		_draw_text(RESTART_RECT.position + Vector2(24, 35), "ENTER: REINICIAR", 18, Color("#ffbf6e"))
+		return
 	_draw_text(Vector2(62, 525), "QUADRO DE EVIDENCIAS", 20, Color("#8ceeea"))
 	_draw_text(Vector2(62, 558), "Pistas coletadas: %d / 3   |   Faltam: %d" % [Rules.found_count(evidence), Rules.missing_count(evidence)], 18)
 	_draw_text(Vector2(62, 583), notice, 15, Color("#ffe5b5"))
